@@ -212,7 +212,7 @@
       <div class="steps">
         <div class="step">
           <span class="step-num">1</span>
-          <span>Get your <strong>OpenRouter API key</strong> at <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>. This powers both the chat widget and CV generation. Also add it as repo secret <code>OPENROUTER_API_KEY</code> in <a href="https://github.com/richardawe/ai-architect-cv/settings/secrets/actions" target="_blank">Settings → Secrets</a> for the deploy workflow.</span>
+          <span>Add your <strong>OpenRouter API key</strong> (from <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>) as repo secret <code>OPENROUTER_API_KEY</code> in <a href="https://github.com/richardawe/ai-architect-cv/settings/secrets/actions" target="_blank">Settings → Secrets</a>. CV generation uses it server-side in GitHub Actions; the chat widget uses its own Worker secret (see <code>worker/README.md</code>). Never paste the key into a web page.</span>
         </div>
         <div class="step">
           <span class="step-num">2</span>
@@ -220,19 +220,12 @@
         </div>
         <div class="step">
           <span class="step-num">3</span>
-          <span>Paste both below. The OpenRouter key is saved to <code>localStorage</code> so the chat widget on the main page works immediately on this device. The GitHub token is saved to <code>sessionStorage</code> only.</span>
+          <span>Paste the token below. It is saved to <code>sessionStorage</code> only.</span>
         </div>
       </div>
 
       <div class="field">
-        <label for="orKeyInput">OpenRouter API Key</label>
-        <input type="password" id="orKeyInput" placeholder="sk-or-v1-xxxxxxxxxxxxxxxxxxxx"
-               style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--mono);font-size:0.82rem;padding:11px 14px;outline:none;transition:border-color 0.2s"
-               autocomplete="off" />
-      </div>
-
-      <div class="field">
-        <label for="tokenInput">GitHub Personal Access Token <span style="font-size:0.7rem;color:var(--text-faint);font-weight:400;text-transform:none">(optional — only needed to trigger CV generation)</span></label>
+        <label for="tokenInput">GitHub Personal Access Token <span style="font-size:0.7rem;color:var(--text-faint);font-weight:400;text-transform:none">(needs the <code>workflow</code> scope)</span></label>
         <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
                style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--mono);font-size:0.82rem;padding:11px 14px;outline:none;transition:border-color 0.2s"
                autocomplete="off" />
@@ -327,7 +320,6 @@
     // ── DOM ────────────────────────────────────────────────────────────────
     const setupScreen = document.getElementById('setupScreen');
     const dashboard   = document.getElementById('dashboard');
-    const orKeyInput  = document.getElementById('orKeyInput');
     const tokenInput  = document.getElementById('tokenInput');
     const saveTokenBtn= document.getElementById('saveTokenBtn');
     const setupError  = document.getElementById('setupError');
@@ -348,15 +340,17 @@
     const toast       = document.getElementById('toast');
 
     // ── Init ───────────────────────────────────────────────────────────────
-    if (ghToken || localStorage.getItem('ra_openrouter_key')) showDashboard();
+    // Remove any OpenRouter key left in localStorage by the old setup flow.
+    try { localStorage.removeItem('ra_openrouter_key'); localStorage.removeItem('ra_chat_model'); } catch {}
+
+    if (ghToken) showDashboard();
 
     // ── Setup ──────────────────────────────────────────────────────────────
     async function saveAndContinue() {
-      const orKey = orKeyInput.value.trim();
       const ghTok = tokenInput.value.trim();
 
-      if (!orKey && !ghTok) {
-        setupError.textContent = 'Enter at least your OpenRouter API key to continue.';
+      if (!ghTok) {
+        setupError.textContent = 'Enter your GitHub token to continue.';
         setupError.classList.add('visible');
         return;
       }
@@ -364,12 +358,6 @@
       setupError.classList.remove('visible');
       saveTokenBtn.disabled = true;
       saveTokenBtn.textContent = 'Saving…';
-
-      // Save OpenRouter key to localStorage — script.js reads this as fallback
-      if (orKey) {
-        localStorage.setItem('ra_openrouter_key', orKey);
-        localStorage.setItem('ra_chat_model', 'openai/gpt-oss-120b:free');
-      }
 
       // Verify GitHub token if provided
       if (ghTok) {
@@ -402,17 +390,13 @@
 
     saveTokenBtn.addEventListener('click', saveAndContinue);
     tokenInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveAndContinue(); });
-    orKeyInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveAndContinue(); });
 
     clearBtn.addEventListener('click', () => {
       sessionStorage.removeItem('gh_admin_token');
-      localStorage.removeItem('ra_openrouter_key');
-      localStorage.removeItem('ra_chat_model');
       ghToken = '';
       setupScreen.style.display = '';
       dashboard.classList.remove('visible');
       clearBtn.style.display = 'none';
-      orKeyInput.value = '';
       tokenInput.value = '';
     });
 

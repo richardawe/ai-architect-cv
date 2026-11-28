@@ -1,0 +1,23 @@
+name = "cv-chat"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Free workers.dev subdomain: https://cv-chat.<your-account>.workers.dev
+workers_dev = true
+
+# Non-secret settings. The OpenRouter key is NOT here — set it with:
+#   npx wrangler secret put OPENROUTER_API_KEY
+[vars]
+CHAT_MODEL = "openai/gpt-oss-120b:free"
+ALLOWED_ORIGIN = "https://richardawe.github.io"
+SITE_URL = "https://richardawe.github.io/ai-architect-cv/"
+
+# Optional: Cloudflare's Rate Limiting binding (per-IP, enforced across all
+# Cloudflare locations). Uncomment to use it; without it the Worker falls back
+# to a best-effort in-memory limit per isolate.
+# [[ratelimits]]
+# name = "RATE_LIMITER"
+# namespace_id = "1001"
+#   [ratelimits.simple]
+#   limit = 10
+#   period = 60
