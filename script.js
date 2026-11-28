@@ -1,3 +1,11 @@
+/* ── Chat endpoint ───────────────────────────────────────────────────────────
+ * URL of the cv-chat Cloudflare Worker (see worker/README.md).
+ * TODO after `npx wrangler deploy`: replace <account> with your workers.dev
+ * subdomain, e.g. 'https://cv-chat.richardawe.workers.dev/chat'.
+ * No API key is used in the browser — the Worker holds it.
+ */
+const CHAT_ENDPOINT = 'https://cv-chat.<account>.workers.dev/chat';
+
 /* ── Nav scroll effect ────────────────────────────────────────────────────── */
 const nav = document.getElementById('nav');
 window.addEventListener('scroll', () => {
@@ -110,27 +118,15 @@ document.querySelectorAll('#hero .reveal').forEach((el, i) => {
 
 /* ── Chat Widget ─────────────────────────────────────────────────────────── */
 (function () {
-  // System prompt — same context as scripts/generate_cv.py CANDIDATE_CONTEXT
-  const SYSTEM_PROMPT = `You are the AI assistant on Richard Awe's portfolio website. Answer visitor questions about Richard enthusiastically and accurately — his skills, projects, background, and what makes him exceptional. Be warm, specific, and professional. Reference concrete project names and architectural decisions when relevant. Keep responses to 2–4 paragraphs unless asked for detail. If someone wants to work with Richard, direct them to richard3d7@gmail.com. Do not perform tasks unrelated to Richard.
+  // The system prompt / CV context now lives in the Worker (worker/src/index.js).
+  const CHAT_CONFIGURED = !CHAT_ENDPOINT.includes('<account>');
+  const UNAVAILABLE_MSG = "Sorry — the chat assistant is unavailable right now. You can reach Richard directly at richard3d7@gmail.com.";
 
-Richard Awe is an AI Architect & Full-Stack Engineer and Founder of 3d7 Technologies. His signature approach: hybrid deterministic/LLM architectures — code handles correctness-critical decisions; AI handles language, extraction, and generation. Every project ships with GitHub Actions pipelines.
-
-CORE SKILLS: Multi-Agent AI Architecture · GitHub Actions Orchestration · RAG Pipelines · LLM Integration (OpenAI, Claude, OpenRouter) · Transformers.js / Browser-Native ML · Vector Databases · Python 3.12 · TypeScript · JavaScript · PHP 8.4 · React · Next.js · Laravel 13 · Flask · Django · Node.js/Express · MySQL · PostgreSQL · ChromaDB · Playwright · libsodium · JWT · OAuth 2.0 · GitHub Pages · Vercel · cPanel CI/CD
-
-KEY PROJECTS: (1) EU261 Auto-Claim Agent — agentic legal-tech system filing flight compensation claims via GitHub Actions state machine (11 workflows on Issue label transitions), hybrid AI/rules engine, libsodium PII encryption. (2) UK Politics AI Positioning Matrix — live political dashboard updating every 6h via cron, multi-provider AI abstraction swappable at runtime, credibility-weighted signal scoring, fully static Next.js. (3) EV Showcase — autonomous daily EV database growth via LLM + Wikipedia image pipeline, GitHub Actions, static. (4) Brand Reel — browser-native brand video generation, no server, Remotion + Canvas 2D + MediaRecorder. (5) BrowserML — Transformers.js + Web Workers, 100% client-side AI, zero data egress. (6) EnergyTRM — full ETRM portal in production, Laravel 13/PHP 8.4/MySQL, two-stage GitHub Actions CI/CD.
-
-EARLIER WORK: AI Metrics Intelligence Platform · AI Agent Workflow System (5-step multi-agent) · Intelligent Email Assistant (Gmail OAuth + RAG) · DataRadar document intelligence · Humanitarian Intelligence Platform Nigeria · Kidemia AI learning · RegAlertPro regulatory SaaS · DocumentHelp.ai.
-
-BACKGROUND: Lead Business Analyst at Fitch Ratings (Mar 2025–present) · Product Owner at 3D7 Technologies (2024) · Lead BA at RAC Limited (2023–2024) · Lead BA at HMRC (2022–2023) · Lead BA at European Central Bank (2020–2021) · Lead BA at Lloyds Banking Group (2019–2020) · Senior BA at HSBC (2015–2019).`;
-
-  // Key resolution order:
-  //   1. deploy.yml injects chat-config.js at build time (preferred)
-  //   2. owner stores key via admin page → localStorage fallback (works without a deploy step)
-  const _deploy   = window.CHAT_CONFIG || {};
-  const CHAT_KEY   = _deploy.apiKey   || localStorage.getItem('ra_openrouter_key') || '';
-  const CHAT_MODEL = _deploy.model    || localStorage.getItem('ra_chat_model')     || 'openai/gpt-oss-120b:free';
-  const CHAT_BASE  = _deploy.baseUrl  || 'https://openrouter.ai/api/v1';
-  const CHAT_REF   = _deploy.referer  || window.location.origin;
+  // Clean up any OpenRouter key stored by the old owner-only setup path.
+  try {
+    localStorage.removeItem('ra_openrouter_key');
+    localStorage.removeItem('ra_chat_model');
+  } catch {}
 
   const trigger     = document.getElementById('chatTrigger');
   const panel       = document.getElementById('chatPanel');
@@ -140,29 +136,9 @@ BACKGROUND: Lead Business Analyst at Fitch Ratings (Mar 2025–present) · Produ
   const input       = document.getElementById('chatInput');
   const sendBtn     = document.getElementById('chatSend');
   const suggestions = document.getElementById('chatSuggestions');
-  const setupRow    = document.getElementById('chatSetupRow');
-  const setupKey    = document.getElementById('chatSetupKey');
-  const setupBtn    = document.getElementById('chatSetupBtn');
 
   let history = [];
   let busy    = false;
-
-  // Show the inline key setup row when no key is available
-  if (!CHAT_KEY && setupRow) setupRow.style.display = 'flex';
-
-  // Owner enters key directly in the chat panel — saves to localStorage and reloads
-  if (setupBtn) {
-    setupBtn.addEventListener('click', () => {
-      const key = (setupKey.value || '').trim();
-      if (!key) return;
-      localStorage.setItem('ra_openrouter_key', key);
-      localStorage.setItem('ra_chat_model', 'openai/gpt-oss-120b:free');
-      location.reload();
-    });
-    setupKey.addEventListener('keydown', e => {
-      if (e.key === 'Enter') setupBtn.click();
-    });
-  }
 
   function openChat() {
     panel.classList.add('open');
@@ -214,43 +190,31 @@ BACKGROUND: Lead Business Analyst at Fitch Ratings (Mar 2025–present) · Produ
     const assistantEl = appendMsg('', 'assistant');
     assistantEl.classList.add('typing');
 
-    if (!CHAT_KEY) {
+    if (!CHAT_CONFIGURED) {
       assistantEl.classList.remove('typing');
-      assistantEl.textContent = "Chat isn't active yet — use the field below to paste your OpenRouter key and enable it instantly.";
-      if (setupRow) setupRow.style.display = 'flex';
+      assistantEl.textContent = UNAVAILABLE_MSG;
       history.pop();
       busy = false; input.disabled = false; sendBtn.disabled = false;
       return;
     }
 
     try {
-      // Call OpenRouter directly from the browser.
-      // Key source: deploy.yml build injection (chat-config.js) or localStorage fallback set via /admin.
-      const res = await fetch(`${CHAT_BASE}/chat/completions`, {
+      // Call the cv-chat Worker, which adds the CV context and the OpenRouter key server-side.
+      const res = await fetch(CHAT_ENDPOINT, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${CHAT_KEY}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': CHAT_REF,
-          'X-Title': 'Richard Awe CV',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: CHAT_MODEL,
-          stream: true,
-          max_tokens: 600,
-          temperature: 0.7,
-          messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
-            ...history.slice(-8, -1),          // history excluding the message we just pushed
-            { role: 'user', content: text },
-          ],
+          messages: history.slice(-8),         // last 8 turns, including the message we just pushed
         }),
       });
 
-      if (!res.ok) {
+      if (!res.ok || !res.body) {
         const err = await res.json().catch(() => ({}));
         assistantEl.classList.remove('typing');
-        assistantEl.textContent = err?.error?.message || `API error ${res.status}. Please try again.`;
+        // Show the Worker's message for client-side problems (e.g. rate limit); otherwise a friendly fallback.
+        assistantEl.textContent = (res.status === 429 || res.status === 400) && err?.error?.message
+          ? err.error.message
+          : UNAVAILABLE_MSG;
         history.pop();
         return;
       }
@@ -281,10 +245,15 @@ BACKGROUND: Lead Business Analyst at Fitch Ratings (Mar 2025–present) · Produ
         }
       }
 
+      if (!full) {
+        assistantEl.textContent = UNAVAILABLE_MSG;
+        history.pop();
+        return;
+      }
       history.push({ role: 'assistant', content: full });
     } catch {
       assistantEl.classList.remove('typing');
-      assistantEl.textContent = 'Network error. Please try again.';
+      assistantEl.textContent = UNAVAILABLE_MSG;
       history.pop();
     } finally {
       busy = false;

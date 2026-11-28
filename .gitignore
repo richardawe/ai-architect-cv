@@ -1,3 +1,7 @@
 node_modules/
 # Generated at deploy time by deploy.yml — never commit the live API key
 chat-config.js
+
+# Wrangler local secrets / build output
+worker/.dev.vars
+worker/.wrangler/
