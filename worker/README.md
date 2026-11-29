@@ -5,7 +5,7 @@ so the OpenRouter API key never reaches the browser.
 
 - `POST /chat` with `{ "messages": [{ "role": "user" | "assistant", "content": "..." }] }`
 - Adds the system prompt / CV context server-side, calls OpenRouter
-  (`openrouter/free`, `max_tokens: 600`) and streams the SSE response back.
+  (`openrouter/free`, `max_tokens: 1200`, reasoning effort `low`) and streams the SSE response back.
 - CORS: only `https://richardawe.github.io` and `http://localhost:*` / `http://127.0.0.1:*`.
 - Limits: 8 messages, 1,000 characters per user message, 6,000 per assistant message,
   16,000 in total, 32 KB body. Model, `max_tokens` and system prompt are fixed in the Worker.

@@ -21,7 +21,7 @@ const MAX_USER_CHARS      = 1000;   // page input has maxlength=500
 const MAX_ASSISTANT_CHARS = 6000;   // previous replies echoed back as context
 const MAX_TOTAL_CHARS     = 16000;
 const MAX_BODY_BYTES      = 32 * 1024;
-const MAX_TOKENS          = 600;    // same as the original widget
+const MAX_TOKENS          = 1200;   // headroom for reasoning models (was 600)
 const TEMPERATURE         = 0.7;
 
 // Best-effort fallback limiter (per isolate) when no RATE_LIMITER binding exists.
@@ -169,6 +169,7 @@ export default {
           stream: true,
           max_tokens: MAX_TOKENS,
           temperature: TEMPERATURE,
+          reasoning: { effort: 'low', exclude: true },
           messages,
         }),
       });
