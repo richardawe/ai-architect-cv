@@ -8,7 +8,7 @@ workers_dev = true
 # Non-secret settings. The OpenRouter key is NOT here — set it with:
 #   npx wrangler secret put OPENROUTER_API_KEY
 [vars]
-CHAT_MODEL = "openai/gpt-oss-120b:free"
+CHAT_MODEL = "openrouter/free"
 ALLOWED_ORIGIN = "https://richardawe.github.io"
 SITE_URL = "https://richardawe.github.io/ai-architect-cv/"
 

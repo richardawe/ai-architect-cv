@@ -5,7 +5,7 @@ so the OpenRouter API key never reaches the browser.
 
 - `POST /chat` with `{ "messages": [{ "role": "user" | "assistant", "content": "..." }] }`
 - Adds the system prompt / CV context server-side, calls OpenRouter
-  (`openai/gpt-oss-120b:free`, `max_tokens: 600`) and streams the SSE response back.
+  (`openrouter/free`, `max_tokens: 600`) and streams the SSE response back.
 - CORS: only `https://richardawe.github.io` and `http://localhost:*` / `http://127.0.0.1:*`.
 - Limits: 8 messages, 1,000 characters per user message, 6,000 per assistant message,
   16,000 in total, 32 KB body. Model, `max_tokens` and system prompt are fixed in the Worker.
@@ -31,7 +31,7 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-Wrangler prints the URL, e.g. `https://cv-chat.<your-subdomain>.workers.dev`.
+Wrangler prints the URL, e.g. `https://cv-chat.richard3d7.workers.dev`.
 
 Then set the OpenRouter key as a Worker secret (use a **new** key; you'll be prompted
 to paste it, and it is never stored in the repo):
@@ -43,7 +43,7 @@ npx wrangler secret put OPENROUTER_API_KEY
 Check it works (should stream `data: {...}` lines):
 
 ```bash
-curl -N -X POST https://cv-chat.<your-subdomain>.workers.dev/chat -H 'Origin: https://richardawe.github.io' -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"What are his main AI skills?"}]}'
+curl -N -X POST https://cv-chat.richard3d7.workers.dev/chat -H 'Origin: https://richardawe.github.io' -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"What are his main AI skills?"}]}'
 ```
 
 ## Point the page at the Worker
@@ -51,10 +51,10 @@ curl -N -X POST https://cv-chat.<your-subdomain>.workers.dev/chat -H 'Origin: ht
 At the top of `../script.js`, replace the placeholder:
 
 ```js
-const CHAT_ENDPOINT = 'https://cv-chat.<account>.workers.dev/chat';
+const CHAT_ENDPOINT = 'https://cv-chat.richard3d7.workers.dev/chat';
 ```
 
-with your Worker URL plus `/chat`, e.g. `'https://cv-chat.richardawe.workers.dev/chat'`.
+with your Worker URL plus `/chat`, e.g. `'https://cv-chat.richard3d7.workers.dev/chat'`.
 While the placeholder is left in, the widget shows a friendly "chat unavailable" message
 and makes no request.
 

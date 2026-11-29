@@ -13,7 +13,7 @@
  */
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const DEFAULT_MODEL  = 'openai/gpt-oss-120b:free';
+const DEFAULT_MODEL  = 'openrouter/free';
 
 // ── Abuse limits ─────────────────────────────────────────────────────────────
 const MAX_MESSAGES        = 8;      // page sends the last 8 turns (incl. the new one)
