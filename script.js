@@ -1,10 +1,9 @@
 /* ── Chat endpoint ───────────────────────────────────────────────────────────
  * URL of the cv-chat Cloudflare Worker (see worker/README.md).
- * TODO after `npx wrangler deploy`: replace <account> with your workers.dev
- * subdomain, e.g. 'https://cv-chat.richardawe.workers.dev/chat'.
+ * Deployed at https://cv-chat.richard3d7.workers.dev.
  * No API key is used in the browser — the Worker holds it.
  */
-const CHAT_ENDPOINT = 'https://cv-chat.<account>.workers.dev/chat';
+const CHAT_ENDPOINT = 'https://cv-chat.richard3d7.workers.dev/chat';
 
 /* ── Nav scroll effect ────────────────────────────────────────────────────── */
 const nav = document.getElementById('nav');
